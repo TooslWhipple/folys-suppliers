@@ -17,6 +17,7 @@ import {
   type DamagedProductDetail,
   type DamagedProductStats,
   type DamagedProductDiscountStatus,
+  type DamagedProductPickupStatus,
 } from "@/services/damaged-products.service";
 import type { PaginatedResponse } from "@/types/pagination";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -44,18 +45,37 @@ type MercanciaRow = {
   tiempoEspera: number;
   costoReparacion?: number;
   discountStatus?: DamagedProductDiscountStatus;
+  pickupStatus?: DamagedProductPickupStatus;
 };
 
-const DISCOUNT_STATUS_LABELS: Record<string, string> = {
-  not_discounted: "Pendiente",
-  discounted_pending_pickup: "Descontado",
+// Each chip column maps one axis: the financial status (Descuento) never shows
+// the physical pickup, and the pickup column never shows the charge.
+const DISCOUNT_STATUS_LABELS: Record<DamagedProductDiscountStatus, string> = {
+  pending: "Pendiente",
+  discounted: "Descontado",
+};
+
+const DISCOUNT_STATUS_CHIP_VARIANTS: Record<
+  DamagedProductDiscountStatus,
+  StatusChipVariant
+> = {
+  pending: "pending",
+  discounted: "info",
+};
+
+const PICKUP_STATUS_LABELS: Record<DamagedProductPickupStatus, string> = {
+  pending: "Pendiente de recolección",
   collected: "Recolectado",
+  cancelled: "Cancelado",
 };
 
-const DISCOUNT_STATUS_CHIP_VARIANTS: Record<string, StatusChipVariant> = {
-  not_discounted: "pending",
-  discounted_pending_pickup: "info",
+const PICKUP_STATUS_CHIP_VARIANTS: Record<
+  DamagedProductPickupStatus,
+  StatusChipVariant
+> = {
+  pending: "pending",
   collected: "success",
+  cancelled: "disabled",
 };
 
 const formatDate = (dateString: string): string => {
@@ -78,6 +98,7 @@ const mapToRow = (
   tiempoEspera: item.waitingDays,
   costoReparacion: "repairCost" in item ? item.repairCost : undefined,
   discountStatus: "discountStatus" in item ? item.discountStatus : undefined,
+  pickupStatus: "pickupStatus" in item ? item.pickupStatus : undefined,
 });
 
 const BASE_COLUMNS: Column<MercanciaRow>[] = [
@@ -111,6 +132,15 @@ const DISCOUNT_STATUS_COLUMN: Column<MercanciaRow> = {
   size: "sm",
   chipLabelMap: DISCOUNT_STATUS_LABELS,
   chipVariantMap: DISCOUNT_STATUS_CHIP_VARIANTS,
+};
+
+const PICKUP_STATUS_COLUMN: Column<MercanciaRow> = {
+  id: "pickupStatus",
+  label: "Estatus de recolección",
+  type: "chip",
+  size: "lg",
+  chipLabelMap: PICKUP_STATUS_LABELS,
+  chipVariantMap: PICKUP_STATUS_CHIP_VARIANTS,
 };
 
 export default function MercanciaDanadaPage() {
@@ -198,7 +228,7 @@ export default function MercanciaDanadaPage() {
     () =>
       activeTab === TAB_TO_REPAIR
         ? [...BASE_COLUMNS, REPAIR_COST_COLUMN]
-        : [...BASE_COLUMNS, DISCOUNT_STATUS_COLUMN],
+        : [...BASE_COLUMNS, DISCOUNT_STATUS_COLUMN, PICKUP_STATUS_COLUMN],
     [activeTab]
   );
 

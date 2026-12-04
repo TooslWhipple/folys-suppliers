@@ -2,14 +2,17 @@ import { get } from "@/lib/api/client";
 import type { PaginatedResponse } from "@/types/pagination";
 
 /**
- * Whether the "return to supplier" item has already been charged to the
- * supplier: `not_discounted` (no charge yet), `discounted_pending_pickup`
- * (charge created, still sitting at Foly) or `collected` (picked up).
+ * Financial axis of a "return to supplier" item: `pending` (not charged to the
+ * supplier yet) or `discounted` (charge already applied). Independent of
+ * whether the item has been physically picked up.
  */
-export type DamagedProductDiscountStatus =
-  | "not_discounted"
-  | "discounted_pending_pickup"
-  | "collected";
+export type DamagedProductDiscountStatus = "pending" | "discounted";
+
+/**
+ * Physical axis of a "return to supplier" item: `pending` (still at Foly),
+ * `collected` (picked up by the supplier) or `cancelled`.
+ */
+export type DamagedProductPickupStatus = "pending" | "collected" | "cancelled";
 
 /**
  * Fields shared by both damaged-goods tabs.
@@ -33,12 +36,14 @@ interface DamagedProductListItemBase {
  */
 export interface DamagedProductToCollect extends DamagedProductListItemBase {
   discountStatus: DamagedProductDiscountStatus;
+  pickupStatus: DamagedProductPickupStatus;
 }
 
 /**
  * Row of the "a reparación" tab: same base fields as "a recolectar" plus the
- * repair cost that was assigned to the supplier. `discountStatus` does not
- * apply here (that tab is not the `RETURN_TO_SUPPLIER` disposition).
+ * repair cost that was assigned to the supplier. Neither `discountStatus` nor
+ * `pickupStatus` apply in this tab (it is not the `RETURN_TO_SUPPLIER`
+ * disposition), so the row does not carry them.
  */
 export interface DamagedProductToRepair extends DamagedProductListItemBase {
   repairCost: number;
