@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Box, Typography, Paper, Button } from "@mui/material";
+import { Alert, Box, Typography, Paper, Button } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ArrowRight, Banknote, FileText, Package, Wrench, DollarSign } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -150,13 +150,14 @@ export default function DashboardPage() {
   const user = useAuthStore((state: AuthState) => state.user);
 
   const loadDashboard = useCallback(async () => {
-    await execute(() => dashboardService.getDashboard());
+    await execute(() => dashboardService.getDashboard(), { showErrorNotification: false });
   }, [execute]);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
+  const showLoadError = error !== null;
   const summary = data?.summary;
 
   const statsCards: StatsCardData[] = [
@@ -233,68 +234,79 @@ export default function DashboardPage() {
         </Typography>
       </Box>
 
-      <DashboardContainer>
-        <MainSection>
-          <StatsCardGroup cards={statsCards} />
+      {showLoadError && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={loadDashboard}>
+              Reintentar
+            </Button>
+          }
+        >
+          No se pudo cargar la información del dashboard.
+        </Alert>
+      )}
 
-          <TableCard>
-            <Box sx={{ p: 3, pb: 2 }}>
-              <SectionHeader>
-                <SectionTitle>Facturas pendientes</SectionTitle>
-                <VerTodoButton
-                  LinkComponent={Link}
-                  href="/facturas"
-                  endIcon={<ArrowRight size={16} />}
-                >
-                  Ver todo
-                </VerTodoButton>
-              </SectionHeader>
-            </Box>
-            <TableCrud
-              columns={facturaColumns}
-              rows={facturaRows}
-              loading={loading}
-              rowKey="id"
-              hidePagination
-              noBorder
-              emptyMessage={
-                error ? "No se pudieron cargar las facturas" : "No hay facturas pendientes"
-              }
-            />
-          </TableCard>
+      {!showLoadError && (
+        <DashboardContainer>
+          <MainSection>
+            <StatsCardGroup cards={statsCards} />
 
-          <TableCard>
-            <Box sx={{ p: 3, pb: 2 }}>
-              <SectionHeader>
-                <SectionTitle>Pedidos pendientes</SectionTitle>
-                <VerTodoButton
-                  LinkComponent={Link}
-                  href="/pedidos"
-                  endIcon={<ArrowRight size={16} />}
-                >
-                  Ver todo
-                </VerTodoButton>
-              </SectionHeader>
-            </Box>
-            <TableCrud
-              columns={pedidoColumns}
-              rows={pedidoRows}
-              loading={loading}
-              rowKey="id"
-              hidePagination
-              noBorder
-              emptyMessage={
-                error ? "No se pudieron cargar los pedidos" : "No hay pedidos pendientes"
-              }
-            />
-          </TableCard>
-        </MainSection>
+            <TableCard>
+              <Box sx={{ p: 3, pb: 2 }}>
+                <SectionHeader>
+                  <SectionTitle>Facturas pendientes</SectionTitle>
+                  <VerTodoButton
+                    LinkComponent={Link}
+                    href="/facturas"
+                    endIcon={<ArrowRight size={16} />}
+                  >
+                    Ver todo
+                  </VerTodoButton>
+                </SectionHeader>
+              </Box>
+              <TableCrud
+                columns={facturaColumns}
+                rows={facturaRows}
+                loading={loading}
+                rowKey="id"
+                hidePagination
+                noBorder
+                emptyMessage="No hay facturas pendientes"
+              />
+            </TableCard>
 
-        <ActivitySidebar
-          entregas={data?.entregasProgramadas ?? []}
-          cobros={data?.historialCobros ?? []}
-        />
-      </DashboardContainer>
+            <TableCard>
+              <Box sx={{ p: 3, pb: 2 }}>
+                <SectionHeader>
+                  <SectionTitle>Pedidos pendientes</SectionTitle>
+                  <VerTodoButton
+                    LinkComponent={Link}
+                    href="/pedidos"
+                    endIcon={<ArrowRight size={16} />}
+                  >
+                    Ver todo
+                  </VerTodoButton>
+                </SectionHeader>
+              </Box>
+              <TableCrud
+                columns={pedidoColumns}
+                rows={pedidoRows}
+                loading={loading}
+                rowKey="id"
+                hidePagination
+                noBorder
+                emptyMessage="No hay pedidos pendientes"
+              />
+            </TableCard>
+          </MainSection>
+
+          <ActivitySidebar
+            entregas={data?.entregasProgramadas ?? []}
+            cobros={data?.historialCobros ?? []}
+          />
+        </DashboardContainer>
+      )}
     </MainLayout>
   );
 }
